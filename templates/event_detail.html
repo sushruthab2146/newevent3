@@ -1,0 +1,230 @@
+﻿{% extends "base.html" %}
+{% block title %}{{ event.name }} · Eventra{% endblock %}
+{% block header %}{{ event.name }}{% endblock %}
+{% block header_action %}
+  <form method="post" action="{{ url_for('delete_event', event_id=event.id) }}" onsubmit="return confirm('Delete this event?');">
+    <button class="btn danger" type="submit">Delete Event</button>
+  </form>
+{% endblock %}
+{% block content %}
+<div class="event-meta">
+  <span class="pill">{{ event.event_type }}</span>
+  <span class="badge status-{{ event.status|lower|replace(' ','-') }}">{{ event.status }}</span>
+  <span class="meta-item">📅 {{ event.event_date }} · {{ event.start_time }}–{{ event.end_time }}</span>
+  <span class="meta-item">👤 {{ event.client_name }}</span>
+  <span class="meta-item">📍 {{ event.venue_name or 'No venue assigned' }}{% if event.venue_location %} ({{ event.venue_location }}){% endif %}</span>
+  <span class="meta-item">💰 Budget: ${{ '%.2f'|format(event.budget) }}</span>
+</div>
+{% if event.notes %}<div class="note-box"><strong>Notes:</strong> {{ event.notes }}</div>{% endif %}
+
+<div class="grid-2">
+  <div class="panel">
+    <div class="panel-head"><div><h2>Event Details</h2><p class="muted">Update schedule and info</p></div></div>
+    <form class="form" method="post" action="{{ url_for('update_event', event_id=event.id) }}">
+      <label>Event Name <input name="name" required value="{{ event.name }}"></label>
+      <div class="row">
+        <label>Type
+          <select name="event_type">
+            {% for t in ['Wedding','Corporate','Birthday','Cultural','Conference','Other'] %}
+            <option {% if event.event_type==t %}selected{% endif %}>{{ t }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label>Status
+          <select name="status">
+            {% for s in ['Planning','Confirmed','Completed','Cancelled'] %}
+            <option {% if event.status==s %}selected{% endif %}>{{ s }}</option>
+            {% endfor %}
+          </select>
+        </label>
+      </div>
+      <label>Client <input name="client_name" required value="{{ event.client_name }}"></label>
+      <div class="row">
+        <label>Date <input type="date" name="event_date" value="{{ event.event_date }}" required></label>
+        <label>Budget <input type="number" step="0.01" name="budget" value="{{ event.budget }}"></label>
+      </div>
+      <div class="row">
+        <label>Start <input type="time" name="start_time" value="{{ event.start_time }}" required></label>
+        <label>End <input type="time" name="end_time" value="{{ event.end_time }}" required></label>
+      </div>
+      <label>Venue
+        <select name="venue_id">
+          <option value="">— None —</option>
+          {% for v in venues %}<option value="{{ v.id }}" {% if event.venue_id==v.id %}selected{% endif %}>{{ v.name }} ({{ v.capacity }} pax)</option>{% endfor %}
+        </select>
+      </label>
+      <label>Notes <textarea name="notes" rows="2">{{ event.notes }}</textarea></label>
+      <button class="btn primary" type="submit">Save Changes</button>
+    </form>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head"><div><h2>Task Management</h2><p class="muted">Assign tasks and track reminders</p></div></div>
+    <form class="form inline-form" method="post" action="{{ url_for('add_task', event_id=event.id) }}">
+      <label>Task <input name="title" required placeholder="e.g. Confirm caterer menu"></label>
+      <div class="row">
+        <label>Assigned to <input name="assigned_to" required placeholder="Name"></label>
+        <label>Due date <input type="date" name="due_date" required></label>
+      </div>
+      <div class="row">
+        <label>Status
+          <select name="status"><option>Pending</option><option>In Progress</option><option>Completed</option></select>
+        </label>
+        <label>Reminder
+          <select name="reminder"><option>Yes</option><option selected>No</option></select>
+        </label>
+      </div>
+      <button class="btn primary" type="submit">Add Task</button>
+    </form>
+    <div class="divider"></div>
+    {% if tasks %}
+    <ul class="task-list">
+      {% for t in tasks %}
+      <li class="task-item">
+        <div class="task-dot {% if t.status != 'Completed' and t.due_date < (today if today is defined else '') %}overdue{% endif %}"></div>
+        <div class="task-body">
+          <div class="task-title {% if t.status=='Completed' %}done{% endif %}">{{ t.title }}</div>
+          <div class="muted small">{{ t.assigned_to }} · Due {{ t.due_date }} {% if t.reminder=='Yes' %}<span class="reminder">🔔 reminder</span>{% endif %}</div>
+        </div>
+        <form method="post" action="{{ url_for('update_task_status', task_id=t.id) }}">
+          <select name="status" class="mini-select" onchange="this.form.submit()">
+            {% for s in ['Pending','In Progress','Completed'] %}<option {% if t.status==s %}selected{% endif %}>{{ s }}</option>{% endfor %}
+          </select>
+        </form>
+        <form method="post" action="{{ url_for('delete_task', task_id=t.id) }}" onsubmit="return confirm('Remove task?');">
+          <button class="icon-btn" type="submit" title="Delete">✕</button>
+        </form>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+      <div class="empty small">No tasks yet. Add tasks to automate scheduling and reminders.</div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="panel">
+    <div class="panel-head"><div><h2>Guest Management</h2><p class="muted">Track invitations and RSVP ({{ guests|length }} guests)</p></div></div>
+    <form class="form" method="post" action="{{ url_for('add_guest', event_id=event.id) }}">
+      <div class="row">
+        <label>Name <input name="name" required placeholder="Guest name"></label>
+        <label>Phone <input name="phone" placeholder="Phone"></label>
+      </div>
+      <div class="row">
+        <label>Email <input name="email" type="email" placeholder="email@example.com"></label>
+        <label>Meal
+          <select name="meal_preference"><option>Standard</option><option>Vegetarian</option><option>Vegan</option><option>Halal</option><option>Other</option></select>
+        </label>
+      </div>
+      <div class="row">
+        <label>RSVP
+          <select name="rsvp_status"><option>Pending</option><option>Accepted</option><option>Declined</option></select>
+        </label>
+        <div class="align-end"><button class="btn primary" type="submit">Add Guest</button></div>
+      </div>
+    </form>
+    <div class="divider"></div>
+    {% if guests %}
+    <table class="table compact">
+      <thead><tr><th>Name</th><th>Contact</th><th>Meal</th><th>RSVP</th><th></th></tr></thead>
+      <tbody>
+      {% for g in guests %}
+        <tr>
+          <td>{{ g.name }}</td>
+          <td class="muted small">{{ g.email or '' }}{% if g.email and g.phone %}<br>{% endif %}{{ g.phone or '' }}</td>
+          <td>{{ g.meal_preference }}</td>
+          <td>
+            <form method="post" action="{{ url_for('update_rsvp', guest_id=g.id) }}">
+              <select name="rsvp_status" class="mini-select" onchange="this.form.submit()">
+                {% for s in ['Pending','Accepted','Declined'] %}<option {% if g.rsvp_status==s %}selected{% endif %}>{{ s }}</option>{% endfor %}
+              </select>
+            </form>
+          </td>
+          <td>
+            <form method="post" action="{{ url_for('delete_guest', guest_id=g.id) }}" onsubmit="return confirm('Remove guest?');">
+              <button class="icon-btn" type="submit">✕</button>
+            </form>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <div class="summary-row">
+      <span class="muted small">Accepted: {{ guests|selectattr('rsvp_status','equalto','Accepted')|list|length }}</span>
+      <span class="muted small">Pending: {{ guests|selectattr('rsvp_status','equalto','Pending')|list|length }}</span>
+      <span class="muted small">Declined: {{ guests|selectattr('rsvp_status','equalto','Declined')|list|length }}</span>
+    </div>
+    {% else %}
+      <div class="empty small">No guests added yet.</div>
+    {% endif %}
+  </div>
+
+  <div class="panel">
+    <div class="panel-head"><div><h2>Vendor Coordination</h2><p class="muted">Assign caterers, decorators, photographers</p></div></div>
+    <form class="form" method="post" action="{{ url_for('assign_vendor', event_id=event.id) }}">
+      <label>Vendor
+        <select name="vendor_id" required>
+          <option value="">— Select vendor —</option>
+          {% for v in vendors %}
+          <option value="{{ v.id }}">{{ v.name }} ({{ v.service_type }})</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>Service notes <input name="service_notes" placeholder="e.g. 200 pax buffet, setup by 4 PM"></label>
+      <button class="btn primary" type="submit">Assign Vendor</button>
+    </form>
+    <div class="divider"></div>
+    {% if assigned_vendors %}
+    <ul class="vendor-list">
+      {% for v in assigned_vendors %}
+      <li class="vendor-item">
+        <div>
+          <div class="vendor-name">{{ v.name }} <span class="pill">{{ v.service_type }}</span></div>
+          <div class="muted small">{{ v.phone }} · {{ v.email }}</div>
+          {% if v.service_notes %}<div class="small note-inline">{{ v.service_notes }}</div>{% endif %}
+        </div>
+        <form method="post" action="{{ url_for('remove_event_vendor', ev_id=v.id) }}">
+          <button class="icon-btn" type="submit" title="Remove">✕</button>
+        </form>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+      <div class="empty small">No vendors assigned. Pick from your vendor directory.</div>
+    {% endif %}
+
+    <div class="divider"></div>
+    <div class="panel-head"><div><h2>Venue Booking</h2><p class="muted">Book and manage venue reservations</p></div></div>
+    <form class="form" method="post" action="{{ url_for('add_booking', event_id=event.id) }}">
+      <div class="row">
+        <label>Venue
+          <select name="venue_id" required>
+            {% for v in venues %}<option value="{{ v.id }}" {% if event.venue_id==v.id %}selected{% endif %}>{{ v.name }}</option>{% endfor %}
+          </select>
+        </label>
+        <label>Booking date <input type="date" name="booking_date" value="{{ event.event_date }}"></label>
+      </div>
+      <label>Notes <input name="notes" placeholder="Deposit, setup notes..."></label>
+      <button class="btn primary" type="submit">Book Venue</button>
+    </form>
+    {% if bookings %}
+    <table class="table compact mt">
+      <thead><tr><th>Venue</th><th>Date</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+        {% for b in bookings %}
+        <tr>
+          <td>{{ b.venue_name }}</td>
+          <td>{{ b.booking_date }}</td>
+          <td><span class="badge status-{{ b.status|lower }}">{{ b.status }}</span></td>
+          <td>{% if b.status != 'Cancelled' %}
+            <form method="post" action="{{ url_for('cancel_booking', booking_id=b.id) }}"><button class="btn small ghost" type="submit">Cancel</button></form>
+          {% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

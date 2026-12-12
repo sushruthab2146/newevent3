@@ -1,0 +1,57 @@
+﻿{% extends "base.html" %}
+{% block title %}Vendors · Eventra{% endblock %}
+{% block header %}Vendors{% endblock %}
+{% block header_action %}<span class="muted">{{ vendors|length }} vendors</span>{% endblock %}
+{% block content %}
+<div class="grid-2-1">
+  <div class="panel">
+    <div class="panel-head"><div><h2>Vendor Directory</h2><p class="muted">Caterers, decorators, photographers and more</p></div></div>
+    {% if vendors %}
+    <table class="table">
+      <thead><tr><th>Name</th><th>Service</th><th>Contact</th><th>Price Range</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+      {% for v in vendors %}
+        <tr>
+          <td class="strong">{{ v.name }}</td>
+          <td><span class="pill">{{ v.service_type }}</span></td>
+          <td class="small">{{ v.phone }}<div class="muted">{{ v.email }}</div></td>
+          <td>{{ v.price_range }}</td>
+          <td><span class="badge {% if v.status=='Available' %}status-confirmed{% else %}status-pending{% endif %}">{{ v.status }}</span></td>
+          <td>
+            <form method="post" action="{{ url_for('delete_vendor', vendor_id=v.id) }}" onsubmit="return confirm('Remove this vendor?');">
+              <button class="btn small ghost danger-text" type="submit">Remove</button>
+            </form>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+      <div class="empty">No vendors yet. Add one using the form.</div>
+    {% endif %}
+  </div>
+
+  <div class="panel">
+    <div class="panel-head"><div><h2>Add Vendor</h2><p class="muted">Register a service provider</p></div></div>
+    <form class="form" method="post" action="{{ url_for('add_vendor') }}">
+      <label>Vendor Name <input name="name" required placeholder="Business name"></label>
+      <label>Service Type
+        <select name="service_type">
+          <option>Catering</option><option>Decoration</option><option>Photography</option><option>Entertainment</option><option>Transport</option><option>Florist</option><option>Other</option>
+        </select>
+      </label>
+      <div class="row">
+        <label>Phone <input name="phone" required placeholder="555-0000"></label>
+        <label>Price Range
+          <select name="price_range"><option>$</option><option selected>$$</option><option>$$$</option><option>$$$$</option></select>
+        </label>
+      </div>
+      <label>Email <input type="email" name="email" required placeholder="vendor@example.com"></label>
+      <label>Status
+        <select name="status"><option>Available</option><option>Unavailable</option></select>
+      </label>
+      <button class="btn primary full" type="submit">Add Vendor</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

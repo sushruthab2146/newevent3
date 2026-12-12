@@ -1,0 +1,56 @@
+﻿{% extends "base.html" %}
+{% block title %}Venues · Eventra{% endblock %}
+{% block header %}Venues{% endblock %}
+{% block header_action %}<span class="muted">{{ venues|length }} venues</span>{% endblock %}
+{% block content %}
+<div class="grid-2-1">
+  <div class="panel">
+    <div class="panel-head"><div><h2>Venue Directory</h2><p class="muted">Browse and manage available venues</p></div></div>
+    {% if venues %}
+    <div class="card-grid">
+      {% for v in venues %}
+      <div class="venue-card">
+        <div class="venue-top">
+          <div>
+            <div class="venue-name">{{ v.name }}</div>
+            <div class="muted small">📍 {{ v.location }}</div>
+          </div>
+          <span class="badge {% if v.status=='Available' %}status-confirmed{% else %}status-pending{% endif %}">{{ v.status }}</span>
+        </div>
+        <div class="venue-stats">
+          <div><span class="muted small">Capacity</span><div class="strong">{{ v.capacity }} guests</div></div>
+          <div><span class="muted small">Price / day</span><div class="strong">${{ '%.2f'|format(v.price_per_day) }}</div></div>
+          <div><span class="muted small">Bookings</span><div class="strong">{{ v.bookings_count }}</div></div>
+        </div>
+        <div class="venue-foot">
+          <span class="muted small">☎ {{ v.contact }}</span>
+          <form method="post" action="{{ url_for('delete_venue', venue_id=v.id) }}" onsubmit="return confirm('Remove this venue?');">
+            <button class="btn small ghost danger-text" type="submit">Remove</button>
+          </form>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+      <div class="empty">No venues yet. Add one using the form.</div>
+    {% endif %}
+  </div>
+
+  <div class="panel">
+    <div class="panel-head"><div><h2>Add Venue</h2><p class="muted">Register a new venue</p></div></div>
+    <form class="form" method="post" action="{{ url_for('add_venue') }}">
+      <label>Venue Name <input name="name" required placeholder="Venue name"></label>
+      <label>Location <input name="location" required placeholder="City / area"></label>
+      <div class="row">
+        <label>Capacity <input type="number" name="capacity" required min="1" placeholder="e.g. 200"></label>
+        <label>Price / day ($) <input type="number" step="0.01" name="price_per_day" required placeholder="0.00"></label>
+      </div>
+      <label>Contact <input name="contact" required placeholder="Phone or email"></label>
+      <label>Status
+        <select name="status"><option>Available</option><option>Unavailable</option></select>
+      </label>
+      <button class="btn primary full" type="submit">Add Venue</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

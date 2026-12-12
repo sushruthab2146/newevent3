@@ -1,0 +1,71 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Event Manager{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">E</div>
+        <div>
+          <div class="brand-name">Eventra</div>
+          <div class="brand-sub">Event Management</div>
+        </div>
+      </div>
+      <nav class="nav">
+        <a class="nav-link {% if request.endpoint == 'dashboard' %}active{% endif %}" href="{{ url_for('dashboard') }}">
+          <span class="nav-icon">⌂</span> Dashboard
+        </a>
+        <a class="nav-link {% if request.endpoint in ['events','event_detail'] %}active{% endif %}" href="{{ url_for('events') }}">
+          <span class="nav-icon">▣</span> Events
+        </a>
+        <a class="nav-link {% if request.endpoint == 'venues' %}active{% endif %}" href="{{ url_for('venues') }}">
+          <span class="nav-icon">⌖</span> Venues
+        </a>
+        <a class="nav-link {% if request.endpoint == 'vendors' %}active{% endif %}" href="{{ url_for('vendors') }}">
+          <span class="nav-icon">✦</span> Vendors
+        </a>
+      </nav>
+      <div class="sidebar-foot">
+        <div class="sidebar-note">Plan. Coordinate. Celebrate.</div>
+        <div class="sidebar-date">{{ today if today is defined else '' }}</div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">Event Management Platform</p>
+          <h1 class="page-title">{% block header %}Dashboard{% endblock %}</h1>
+        </div>
+        <div class="topbar-right">
+          {% block header_action %}{% endblock %}
+        </div>
+      </header>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <div class="flashes">
+            {% for category, msg in messages %}
+              <div class="flash {{ category }}">{{ msg }}</div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      <section class="content">
+        {% block content %}{% endblock %}
+      </section>
+
+      <footer class="footer">Eventra &middot; Built with Python & Flask &middot; Case Study 3</footer>
+    </main>
+  </div>
+</body>
+</html>

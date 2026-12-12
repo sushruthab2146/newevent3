@@ -1,0 +1,88 @@
+﻿{% extends "base.html" %}
+{% block title %}Dashboard · Eventra{% endblock %}
+{% block header %}Dashboard{% endblock %}
+{% block header_action %}<a class="btn primary" href="{{ url_for('events') }}">+ New Event</a>{% endblock %}
+{% block content %}
+<div class="stats-grid">
+  <div class="stat-card">
+    <div class="stat-label">Total Events</div>
+    <div class="stat-value">{{ stats.events }}</div>
+    <div class="stat-meta">All time</div>
+  </div>
+  <div class="stat-card accent">
+    <div class="stat-label">Upcoming</div>
+    <div class="stat-value">{{ stats.upcoming }}</div>
+    <div class="stat-meta">Scheduled ahead</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Venues</div>
+    <div class="stat-value">{{ stats.venues }}</div>
+    <div class="stat-meta">In directory</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Vendors</div>
+    <div class="stat-value">{{ stats.vendors }}</div>
+    <div class="stat-meta">Service partners</div>
+  </div>
+  <div class="stat-card warn">
+    <div class="stat-label">Open Tasks</div>
+    <div class="stat-value">{{ stats.pending_tasks }}</div>
+    <div class="stat-meta">Need attention</div>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="panel">
+    <div class="panel-head">
+      <div>
+        <h2>Upcoming Events</h2>
+        <p class="muted">Your next scheduled functions</p>
+      </div>
+      <a class="link" href="{{ url_for('events') }}">View all</a>
+    </div>
+    {% if upcoming %}
+    <table class="table">
+      <thead><tr><th>Event</th><th>Type</th><th>Date</th><th>Venue</th><th>Status</th></tr></thead>
+      <tbody>
+      {% for e in upcoming %}
+        <tr>
+          <td><a class="link-strong" href="{{ url_for('event_detail', event_id=e.id) }}">{{ e.name }}</a><div class="muted small">{{ e.client_name }}</div></td>
+          <td><span class="pill">{{ e.event_type }}</span></td>
+          <td>{{ e.event_date }}<div class="muted small">{{ e.start_time }}</div></td>
+          <td>{{ e.venue_name or '—' }}</td>
+          <td><span class="badge status-{{ e.status|lower|replace(' ','-') }}">{{ e.status }}</span></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+      <div class="empty">No upcoming events. <a class="link" href="{{ url_for('events') }}">Create one</a>.</div>
+    {% endif %}
+  </div>
+
+  <div class="panel">
+    <div class="panel-head">
+      <div>
+        <h2>Task Reminders</h2>
+        <p class="muted">Pending tasks by due date</p>
+      </div>
+    </div>
+    {% if due_tasks %}
+    <ul class="task-list">
+      {% for t in due_tasks %}
+      <li class="task-item">
+        <div class="task-dot {% if t.due_date < today %}overdue{% elif t.due_date == today %}today{% endif %}"></div>
+        <div class="task-body">
+          <div class="task-title">{{ t.title }}</div>
+          <div class="muted small">{{ t.event_name }} · Due {{ t.due_date }} · {{ t.assigned_to }}</div>
+        </div>
+        <span class="badge status-{{ t.status|lower|replace(' ','-') }}">{{ t.status }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+      <div class="empty">All caught up. No pending tasks.</div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
